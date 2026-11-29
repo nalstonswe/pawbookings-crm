@@ -31,7 +31,7 @@ class BookingAcceptance
   private
 
   # Every AvailabilitySlot fully inside the requested window: one row for
-  # daycare/training, one per night for boarding (see docs/decisions/0003).
+  # daycare/training, one per night for boarding (see docs/adr/0003).
   def required_slots(booking)
     booking.service_offering.availability_slots
            .where(active: true)

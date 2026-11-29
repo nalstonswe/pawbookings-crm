@@ -138,7 +138,7 @@ docs/      Architecture notes, ADRs, and the API reference
 - [Frontend styling conventions](docs/frontend-style.md) — the design
   system, shared component library, and how to build a new page
   consistently
-- [Architecture decision records](docs/decisions/) — specific
+- [Architecture decision records](docs/adr/) — specific
   decisions made over a plausible alternative, and why
 - [openapi.yaml](docs/openapi.yaml) — full API reference (paste into
   [Swagger Editor](https://editor.swagger.io/) or any OpenAPI viewer)

@@ -72,7 +72,7 @@ concrete policy method a simple boolean expression.
 *as that membership* — `BookingPolicy#create? = customer?`. A staff
 member who is *also* a customer of the same business would need a
 separate customer membership to book (memberships are one role per
-user per business — see [ADR 0001](decisions/0001-membership-based-tenancy.md)).
+user per business — see [ADR 0001](adr/0001-membership-based-tenancy.md)).
 
 Staff is deliberately **not** "admin minus a few things" — it has no
 write access to services, availability, bookings decisions, or
@@ -163,4 +163,4 @@ RecordNotFound`, handled by `TenantScopedController` and
 session validity (handled separately — CSRF via
 `ActionController::RequestForgeryProtection`, login throttling via
 `Rails.cache`-backed `rate_limit`, and the session cookie itself, see
-[ADR 0002](decisions/0002-cookie-sessions.md)).
+[ADR 0002](adr/0002-cookie-sessions.md)).

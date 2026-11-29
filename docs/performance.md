@@ -96,7 +96,7 @@ a strict superset for anything it could have served.
 
 Accepting a booking is the one place capacity is actually checked and
 spent, so it needs row locks, not just an index — see
-[ADR 0003](decisions/0003-slot-allocation-capacity-model.md) for the
+[ADR 0003](adr/0003-slot-allocation-capacity-model.md) for the
 model and [docs/testing.md](testing.md) for how the "two concurrent
 acceptances for the last spot" race is actually tested. The
 performance-relevant detail: every required slot is locked in a single

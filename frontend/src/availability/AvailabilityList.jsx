@@ -7,7 +7,7 @@ import { remainingCapacityLabel } from '../lib/capacity'
 import { availabilityState } from '../lib/availabilityStatus'
 
 // Selecting a slot here does not reserve it -- capacity is only checked
-// and reserved when the business accepts the request (docs/decisions/0005).
+// and reserved when the business accepts the request (docs/adr/0005).
 // The public availability endpoint only ever returns already-active slots
 // and so doesn't send an `active` field -- assume true so `availabilityState`
 // (shared with the admin-facing views, which do send it) reads correctly.

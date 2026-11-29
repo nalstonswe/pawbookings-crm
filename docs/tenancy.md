@@ -23,7 +23,7 @@ Business has_many :memberships
 Business has_many :users, through: :memberships
 ```
 
-See [ADR 0001](decisions/0001-membership-based-tenancy.md) for why this
+See [ADR 0001](adr/0001-membership-based-tenancy.md) for why this
 was chosen over a simpler `user.role` + `user.business_id` design.
 
 ## Resolving the current tenant
@@ -80,7 +80,7 @@ Every query that touches tenant-owned data is written to filter by
 `Current.business` explicitly (directly, or via a Pundit policy scope
 that does so). There is no Postgres row-level security (RLS) policy
 doing this implicitly. See
-[ADR 0004](decisions/0004-application-layer-tenant-isolation.md) for
+[ADR 0004](adr/0004-application-layer-tenant-isolation.md) for
 the reasoning — in short: this project may later run on MySQL, which
 has no equivalent to Postgres RLS, and relying on RLS would mean the
 isolation guarantee silently disappears the moment someone runs a

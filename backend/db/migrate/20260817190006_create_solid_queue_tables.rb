@@ -1,6 +1,6 @@
 # Vendored from the solid_queue gem's install generator. We run these tables
 # against the primary database instead of a separate "queue" database/connection
-# (see docs/decisions) to keep local setup to a single database.
+# (see docs/adr) to keep local setup to a single database.
 class CreateSolidQueueTables < ActiveRecord::Migration[8.1]
   def change
     create_table :solid_queue_blocked_executions, force: :cascade do |t|

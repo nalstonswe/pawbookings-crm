@@ -42,7 +42,7 @@ module Backend
     config.api_only = true
 
     # Cookie sessions instead of bearer tokens stored in the browser (see
-    # docs/decisions/0002) -- API-only mode strips this middleware by
+    # docs/adr/0002) -- API-only mode strips this middleware by
     # default, so it's added back explicitly. HttpOnly (default for
     # sessions) keeps the cookie unreadable from JS; Secure requires HTTPS
     # in production; SameSite=Lax blocks the cookie being sent on
