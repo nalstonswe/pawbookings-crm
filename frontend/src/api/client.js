@@ -2,7 +2,7 @@ import axios from 'axios'
 
 export const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api/v1',
-  // Cookie session, not a bearer token -- see docs/decisions/0002.
+  // Cookie session, not a bearer token -- see docs/adr/0002.
   withCredentials: true,
 })
 

@@ -3,7 +3,7 @@
 ## Authentication flow
 
 Cookie-based sessions, not bearer tokens in local storage (see
-[ADR 0002](decisions/0002-cookie-sessions.md)).
+[ADR 0002](adr/0002-cookie-sessions.md)).
 
 ```mermaid
 sequenceDiagram
@@ -30,7 +30,7 @@ replayed cross-site.
 ## Booking-request data flow
 
 Pending requests **do not** reserve capacity (see
-[ADR 0005](decisions/0005-pending-requests-no-capacity-reservation.md)).
+[ADR 0005](adr/0005-pending-requests-no-capacity-reservation.md)).
 This flow is intentionally simple — no locking is needed here because
 nothing is being reserved yet.
 
@@ -61,7 +61,7 @@ key/fingerprint/expiry lifecycle.
 
 Acceptance is the one place capacity is actually checked and reserved,
 so it needs row locking and a transaction (see
-[ADR 0003](decisions/0003-slot-allocation-capacity-model.md)).
+[ADR 0003](adr/0003-slot-allocation-capacity-model.md)).
 
 ```mermaid
 sequenceDiagram

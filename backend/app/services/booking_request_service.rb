@@ -1,7 +1,7 @@
 # Creates a pending booking request with its pets in one transaction.
 # Acceptance (capacity checks, allocation creation) is a separate service
 # introduced with booking decisions -- creating a request never touches
-# availability at all (see docs/decisions/0005).
+# availability at all (see docs/adr/0005).
 class BookingRequestService
   Result = Struct.new(:success?, :booking, :errors, keyword_init: true)
 

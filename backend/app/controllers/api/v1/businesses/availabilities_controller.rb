@@ -5,7 +5,7 @@ module Api
       # AvailabilitySlotsController's plain CRUD: date-ranged, active +
       # future only, and includes a computed remaining_capacity (capacity
       # minus accepted bookings' allocations -- pending requests reserve
-      # nothing, see docs/decisions/0005).
+      # nothing, see docs/adr/0005).
       class AvailabilitiesController < Api::V1::TenantScopedController
         DEFAULT_RANGE_DAYS = 14
         MAX_RANGE_DAYS = 60

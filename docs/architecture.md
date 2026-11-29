@@ -17,7 +17,7 @@ The system is a conventional two-process web app:
 There is no microservice split, no message broker, and no separate
 read/write database. A single Postgres database backs both the
 application data and Solid Queue's job tables (see
-[ADR 0003](decisions/0003-slot-allocation-capacity-model.md) and the
+[ADR 0003](adr/0003-slot-allocation-capacity-model.md) and the
 Solid Queue note in the README) — the operational simplicity of one
 database to run, migrate, and back up outweighs the isolation benefits
 of a second one at this project's scale.
@@ -152,7 +152,7 @@ columns are used everywhere instead of relying on association chains.
   Active Record already is the repository pattern for a single-database
   Rails app; wrapping it in another abstraction would hide the ORM
   without replacing it, for no real portability gain (see
-  [ADR 0004](decisions/0004-application-layer-tenant-isolation.md)).
+  [ADR 0004](adr/0004-application-layer-tenant-isolation.md)).
 - **No caching layer yet.** Nothing in this app is read-heavy enough
   to justify the invalidation complexity a cache would add. See
   [docs/performance.md](performance.md) for where caching was

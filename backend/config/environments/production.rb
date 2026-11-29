@@ -50,7 +50,7 @@ Rails.application.configure do
   config.cache_store = :memory_store
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
-  # Solid Queue tables live in the primary database (see docs/decisions) so
+  # Solid Queue tables live in the primary database (see docs/adr) so
   # there is only one database to provision, back up, and migrate.
   config.active_job.queue_adapter = :solid_queue
 
