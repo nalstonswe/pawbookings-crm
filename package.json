@@ -1,0 +1,15 @@
+{
+  "name": "pawbookings-crm-tooling",
+  "private": true,
+  "description": "Repo-level agent tooling (Sandcastle). The app lives in backend/ and frontend/.",
+  "scripts": {
+    "sandcastle": "tsx .sandcastle/main.mts"
+  },
+  "devDependencies": {
+    "@ai-hero/sandcastle": "^0.14.1",
+    "tsx": "^4.19.0"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
