@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Launches PawBookings CRM locally: PostgreSQL (Docker), the Rails API,
+# Solid Queue background jobs, and the Vite frontend. See
+# docs/running-locally.md.
+#
+# Works from any directory (it locates the repo from its own path, even
+# when invoked through a symlink such as the one bin/install-command
+# creates). Ctrl+C stops the backend, jobs and frontend; the database
+# container keeps running for the next launch.
+#
+# Usage: run-pawbookings-crm [--stop-db]
+#   --stop-db   also stop the PostgreSQL container on exit
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+FRONTEND_URL="http://localhost:5173"
+BACKEND_URL="http://localhost:3000"
+STOP_DB=0
+
+for arg in "$@"; do
+  case "$arg" in
+    --stop-db) STOP_DB=1 ;;
+    -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
+  esac
+done
+
+log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
+die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+
+cd "$PROJECT_DIR"
+
+# Non-interactive shells don't load version managers, so add mise's shims
+# (ruby, node, ...) if they exist. Interactive shells already have them.
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
+for tool in ruby bundle node npm docker ss; do
+  command -v "$tool" >/dev/null || die "'$tool' not found on PATH"
+done
+
+[ -f .env ] || { cp .env.example .env; log "Created .env from .env.example"; }
+set -a; . ./.env; set +a
+
+for port in 3000 5173; do
+  if ss -ltn "sport = :$port" 2>/dev/null | grep -q LISTEN; then
+    die "Port $port is already in use - PawBookings may already be running ($FRONTEND_URL). Stop it first (find it with: ss -ltnp 'sport = :$port')."
+  fi
+done
+
+# --- Database -------------------------------------------------------------
+docker info >/dev/null 2>&1 || die "Docker daemon isn't running. Start it (e.g. 'sudo service docker start') and retry."
+log "Starting PostgreSQL"
+docker compose up -d --wait db
+
+# --- Dependencies and schema ---------------------------------------------
+log "Preparing backend (gems, database, seeds)"
+(
+  cd backend
+  bundle check >/dev/null 2>&1 || bundle install
+  bin/rails db:prepare db:seed
+)
+
+if [ ! -d frontend/node_modules ] || [ frontend/package-lock.json -nt frontend/node_modules ]; then
+  log "Installing frontend packages"
+  (cd frontend && npm install)
+fi
+
+# --- Run everything -------------------------------------------------------
+pids=()
+cleanup() {
+  trap '' INT TERM EXIT
+  echo
+  log "Stopping backend, jobs and frontend"
+  for pid in "${pids[@]}"; do kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true; done
+  wait 2>/dev/null || true
+  if [ "$STOP_DB" = 1 ]; then docker compose stop db; fi
+}
+trap cleanup INT TERM EXIT
+
+# setsid gives each service its own process group so it can be stopped cleanly.
+start() {
+  local dir="$1"; shift
+  (cd "$dir" && exec setsid "$@") &
+  pids+=("$!")
+}
+
+log "Starting Rails API ($BACKEND_URL), jobs, and Vite ($FRONTEND_URL)"
+start backend bin/rails server -b 127.0.0.1 -p 3000
+start backend bin/jobs
+start frontend npm run dev -- --strictPort
+
+cat <<EOF
+
+  PawBookings CRM is starting up:
+    App:     $FRONTEND_URL
+    API:     $BACKEND_URL
+    Login:   owner@pawsandplay.example / password12345
+
+  Press Ctrl+C to stop.
+
+EOF
+
+# Exit (and clean up) as soon as any service dies.
+wait -n
+log "A service exited; shutting down"
