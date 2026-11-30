@@ -48,6 +48,21 @@ npm run dev                 # http://localhost:5173
 Open `http://localhost:5173` and log in with one of the seeded demo
 accounts below.
 
+### One-command launch (Linux / WSL)
+
+Instead of the manual steps above, `bin/run-pawbookings-crm` starts the
+database, backend, background jobs and frontend together. It works from
+any directory in the repo:
+
+```sh
+bin/run-pawbookings-crm     # then open http://localhost:5173; Ctrl+C stops it
+```
+
+Optionally run `bin/install-command` once to get a global
+`run-pawbookings-crm` command usable from anywhere. See
+[docs/running-locally.md](docs/running-locally.md) for prerequisites,
+what the script does, and troubleshooting.
+
 ### Demo credentials
 
 `db:seed` creates five fully populated businesses, each with its own
@@ -121,6 +136,8 @@ docs/      Architecture notes, ADRs, and the API reference
 
 ## Documentation
 
+- [Running locally](docs/running-locally.md) — the one-command launcher
+  (`bin/run-pawbookings-crm`): how it works, how to run it, troubleshooting
 - [Architecture overview](docs/architecture.md) — system shape, domain
   model, and rejected alternatives
 - [Data flow](docs/data-flow.md) — sequence diagrams for auth, booking

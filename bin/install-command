@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Makes `run-pawbookings-crm` available as a command from any directory by
+# symlinking bin/run-pawbookings-crm into ~/.local/bin. Safe to re-run;
+# re-run it if you move the repo.
+set -euo pipefail
+
+SCRIPT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)/run-pawbookings-crm"
+TARGET_DIR="$HOME/.local/bin"
+
+mkdir -p "$TARGET_DIR"
+ln -sfn "$SCRIPT" "$TARGET_DIR/run-pawbookings-crm"
+echo "==> Linked $TARGET_DIR/run-pawbookings-crm -> $SCRIPT"
+
+case ":$PATH:" in
+  *":$TARGET_DIR:"*) echo "Run it with: run-pawbookings-crm" ;;
+  *) echo "NOTE: $TARGET_DIR is not on your PATH. Add this to ~/.bashrc, then open a new terminal:"
+     echo "  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
+esac
