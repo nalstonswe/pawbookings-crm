@@ -3,12 +3,13 @@
 # six weeks and the next five, in every status, with backdated timestamps.
 #
 # Bookings go through the real service objects (BookingRequestService,
-# BookingAcceptance, BookingDenial, BookingCancellation) so capacity checks
-# and allocations are exactly what production traffic would produce -- a
-# booking that doesn't fit is denied, just like it would be in the app.
-# Only timestamps are rewritten afterwards (update_all/update_columns) to
-# give the data a believable timeline; nothing is invented that the
-# services didn't create.
+# BookingLifecycle) so capacity checks, allocations and decision audit
+# events are exactly what production traffic would produce -- a booking
+# that doesn't fit is denied, just like it would be in the app. Only
+# timestamps are rewritten afterwards (update_all/update_columns) to give
+# the data a believable timeline; nothing is invented that the services
+# didn't create. Notification jobs are discarded for the run: notified_at
+# is backdated here instead.
 #
 # Everything is driven by a per-business Random seed, so a fresh database
 # always gets the same data. The whole business is populated inside one
@@ -41,12 +42,22 @@ class DemoBusinessSeeder
     if populated?
       log("already populated, skipping")
     else
-      Time.use_zone(@business.time_zone) { ActiveRecord::Base.transaction { populate } }
+      without_enqueued_jobs do
+        Time.use_zone(@business.time_zone) { ActiveRecord::Base.transaction { populate } }
+      end
     end
     @business.memberships.customer.includes(:user).map(&:user)
   end
 
   private
+
+  def without_enqueued_jobs
+    original = ActiveJob::Base.queue_adapter
+    ActiveJob::Base.queue_adapter = :test
+    yield
+  ensure
+    ActiveJob::Base.queue_adapter = original
+  end
 
   attr_reader :rng
 
@@ -326,18 +337,22 @@ class DemoBusinessSeeder
       deny(record, DemoCatalog::DENIAL_REASONS.sample(random: rng))
     when :cancelled
       accept(record) if rng.rand < 0.6
-      BookingCancellation.new(booking: record[:booking]).call
+      lifecycle(record).cancel
     end
 
     record
   end
 
+  def lifecycle(record)
+    BookingLifecycle.new(booking: record[:booking], actor: @staff.sample(random: rng)[:user])
+  end
+
   def accept(record)
-    record[:accepted] = BookingAcceptance.new(booking: record[:booking]).call.success?
+    record[:accepted] = lifecycle(record).accept.success?
   end
 
   def deny(record, reason)
-    BookingDenial.new(booking: record[:booking], reason: reason).call
+    lifecycle(record).deny(reason: reason)
     record.merge!(outcome: :denied, reason: reason)
   end
 
@@ -370,7 +385,7 @@ class DemoBusinessSeeder
         BookingAllocation.where(booking_id: booking.id).update_all(created_at: decided_at, updated_at: decided_at)
       end
 
-      record_decision_audit(record, decided_at)
+      backdate_decision_audits(booking, status, decided_at, updated_at)
       user_id = record[:customer][:user].id
       @first_activity[user_id] = [ @first_activity[user_id], created_at ].compact.min
     end
@@ -400,13 +415,15 @@ class DemoBusinessSeeder
     span > 60 ? from + rng.rand * span : from
   end
 
-  def record_decision_audit(record, decided_at)
-    return unless decided_at
+  # BookingLifecycle already wrote the decision audit events; move them
+  # onto the backdated timeline.
+  def backdate_decision_audits(booking, status, decided_at, updated_at)
+    times = { "booking.accepted" => decided_at, "booking.denied" => decided_at,
+              "booking.cancelled" => (updated_at if status == :cancelled) }
+    times.each do |action, at|
+      next unless at
 
-    if record[:accepted]
-      audit("booking.accepted", record[:booking], decided_at)
-    elsif record[:outcome] == :denied
-      audit("booking.denied", record[:booking], decided_at, metadata: { reason: record[:reason] })
+      AuditEvent.where(target: booking, action: action).update_all(created_at: at, updated_at: at)
     end
   end
 

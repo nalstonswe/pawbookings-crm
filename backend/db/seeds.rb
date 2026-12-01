@@ -7,7 +7,7 @@
 # existing data first rather than assuming a fresh database.
 #
 # Booking/decision data goes through the real service objects
-# (BusinessSignup, BookingRequestService, BookingAcceptance, etc.), the
+# (BusinessSignup, BookingRequestService, BookingLifecycle, etc.), the
 # same code paths production traffic uses, rather than writing rows
 # directly -- so seeded data is guaranteed to be as consistent as
 # anything the app itself would produce.
@@ -43,6 +43,7 @@ def find_or_create_member(business, email, role)
   user
 end
 
+owner = User.find_by!(email: "owner@pawsandplay.example")
 find_or_create_member(business, "admin@pawsandplay.example", :admin)
 find_or_create_member(business, "staff@pawsandplay.example", :staff)
 customer = find_or_create_member(business, "customer@pawsandplay.example", :customer)
@@ -136,13 +137,13 @@ else
   request.call(daycare, pending_slot, [ rex ], "First time at daycare, please call if any issues.")
 
   accepted = request.call(daycare, accepted_slot, [ rex, biscuit ], "Regulars, no special instructions.")
-  BookingAcceptance.new(booking: accepted).call
+  BookingLifecycle.new(booking: accepted, actor: owner).accept
 
   denied = request.call(training, training_slot, [ biscuit ], "Would like to work on leash manners.")
-  BookingDenial.new(booking: denied, reason: "Trainer is fully booked that week.").call
+  BookingLifecycle.new(booking: denied, actor: owner).deny(reason: "Trainer is fully booked that week.")
 
   cancelled = request.call(boarding, [ boarding_night_one, boarding_night_two ], [ rex ], "Out of town for a wedding.")
-  BookingCancellation.new(booking: cancelled).call
+  BookingLifecycle.new(booking: cancelled, actor: customer).cancel
 
   seed_log("Created demo bookings: 1 pending, 1 accepted, 1 denied, 1 cancelled.")
 end
