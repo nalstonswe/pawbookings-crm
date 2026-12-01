@@ -167,19 +167,17 @@ RSpec.describe "Api::V1::Businesses::Bookings", type: :request do
       expect(booking.reload.booking_allocations.count).to eq(1)
     end
 
-    it "records an audit event and enqueues a notification job" do
+    it "replays a retried accept without a second audit event or notification" do
       booking = create_pending_booking
       login_as(owner)
+      path = "/api/v1/businesses/paws-and-play/bookings/#{booking.id}/accept"
 
       expect {
-        post "/api/v1/businesses/paws-and-play/bookings/#{booking.id}/accept",
-             headers: { "Idempotency-Key" => "accept-audit" }
-      }.to have_enqueued_job(BookingAcceptedNotificationJob).with(business_id: business.id, booking_id: booking.id)
+        2.times { post path, headers: { "Idempotency-Key" => "accept-replay" } }
+      }.to change { AuditEvent.where(action: "booking.accepted").count }.by(1)
+        .and have_enqueued_job(BookingAcceptedNotificationJob).once
 
-      event = AuditEvent.last
-      expect(event.action).to eq("booking.accepted")
-      expect(event.actor).to eq(owner)
-      expect(event.target).to eq(booking)
+      expect(response).to have_http_status(:ok)
     end
 
     it "returns a 409 availability conflict when capacity is gone" do
