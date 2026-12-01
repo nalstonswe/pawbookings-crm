@@ -28,36 +28,16 @@ module Api
         end
 
         def accept
-          booking = Current.business.bookings.find(params[:id])
-          authorize booking
-
-          outcome = idempotent("bookings#accept", { booking_id: booking.id }) {
-            result = BookingAcceptance.new(booking: booking).call
-            on_booking_decided(result, action: "booking.accepted", job: BookingAcceptedNotificationJob)
-          }
-          render json: outcome.body, status: outcome.status
+          decide("bookings#accept", { booking_id: booking_to_decide.id }) { |lifecycle| lifecycle.accept }
         end
 
         def deny
-          booking = Current.business.bookings.find(params[:id])
-          authorize booking
-
-          outcome = idempotent("bookings#deny", { booking_id: booking.id, reason: deny_params[:reason] }) {
-            result = BookingDenial.new(booking: booking, reason: deny_params[:reason]).call
-            on_booking_decided(result, action: "booking.denied", job: BookingDeniedNotificationJob,
-                                       metadata: { reason: deny_params[:reason] })
-          }
-          render json: outcome.body, status: outcome.status
+          reason = deny_params[:reason]
+          decide("bookings#deny", { booking_id: booking_to_decide.id, reason: reason }) { |lifecycle| lifecycle.deny(reason: reason) }
         end
 
         def cancel
-          booking = Current.business.bookings.find(params[:id])
-          authorize booking
-
-          outcome = idempotent("bookings#cancel", { booking_id: booking.id }) {
-            process_decision(BookingCancellation.new(booking: booking).call)
-          }
-          render json: outcome.body, status: outcome.status
+          decide("bookings#cancel", { booking_id: booking_to_decide.id }) { |lifecycle| lifecycle.cancel }
         end
 
         private
@@ -96,9 +76,17 @@ module Api
           end
         end
 
-        # Shared response shaping for the three decision services -- each
-        # returns the same success?/booking/error_code/error_message shape.
-        def process_decision(result)
+        def booking_to_decide
+          @booking_to_decide ||= Current.business.bookings.find(params[:id]).tap { |booking| authorize booking }
+        end
+
+        def decide(endpoint, payload)
+          lifecycle = BookingLifecycle.new(booking: booking_to_decide, actor: current_user)
+          outcome = idempotent(endpoint, payload) { lifecycle_outcome(yield(lifecycle)) }
+          render json: outcome.body, status: outcome.status
+        end
+
+        def lifecycle_outcome(result)
           return IdempotentOperation::Outcome.new(status: 200, body: booking_json(result.booking)) if result.success?
 
           status = result.error_code == "availability_conflict" ? 409 : 422
@@ -106,18 +94,6 @@ module Api
             status: status,
             body: error_payload(code: result.error_code, message: result.error_message)
           )
-        end
-
-        # Accept/deny additionally audit-log the decision and enqueue a
-        # notification -- only on genuine success, never on a replayed
-        # idempotent outcome (this block only runs once per real decision).
-        def on_booking_decided(result, action:, job:, metadata: {})
-          if result.success?
-            AuditEvent.record!(business: Current.business, actor: current_user, action: action,
-                                target: result.booking, metadata: metadata)
-            job.perform_later(business_id: Current.business.id, booking_id: result.booking.id)
-          end
-          process_decision(result)
         end
 
         def validation_failed_outcome(details)

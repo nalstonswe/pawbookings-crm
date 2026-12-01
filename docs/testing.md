@@ -6,7 +6,7 @@
 backend/spec/
 ├── models/      Validations, callbacks, and model-level invariants
 │                (e.g. Membership's last-owner protection)
-├── services/    Business logic in isolation (BookingAcceptance,
+├── services/    Business logic in isolation (BookingLifecycle,
 │                IdempotentOperation, BusinessSignup, ...)
 ├── requests/    Full HTTP stack: routing, tenant resolution,
 │                authorization, and JSON response shape together
@@ -66,7 +66,7 @@ it "does not overbook the last available place under concurrent acceptance", :co
         mutex.synchronize { started += 1 }
         sleep 0.01 until started == 2 # line the threads up to race
 
-        result = BookingAcceptance.new(booking: booking).call
+        result = BookingLifecycle.new(booking: booking, actor: actor).accept
         mutex.synchronize { results << result }
       end
     end
